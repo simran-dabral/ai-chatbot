@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nemotron AI Chatbot</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="flex h-dvh flex-col bg-zinc-950 text-zinc-100">
+  <header class="border-b border-zinc-800">
+    <div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+      <div>
+        <h1 class="font-semibold"><span class="text-lime-400">●</span> Nemotron Chat</h1>
+        <p class="text-xs text-zinc-500">Powered by NVIDIA Nemotron</p>
+      </div>
+      <button id="new-chat" class="rounded-lg border border-zinc-700 px-3 py-1.5 text-sm hover:bg-zinc-800">+ New chat</button>
+    </div>
+  </header>
+
+  <main id="scroller" class="flex-1 overflow-y-auto">
+    <div class="mx-auto max-w-3xl px-4 py-6">
+      <div id="welcome" class="mt-16 text-center">
+        <h2 class="text-2xl font-semibold">How can I help you today?</h2>
+        <div class="mt-6 flex flex-wrap justify-center gap-2 text-sm">
+          <button class="suggestion rounded-full border border-zinc-700 px-4 py-2 hover:bg-zinc-800">Explain JavaScript closures</button>
+          <button class="suggestion rounded-full border border-zinc-700 px-4 py-2 hover:bg-zinc-800">Write a leave application email</button>
+          <button class="suggestion rounded-full border border-zinc-700 px-4 py-2 hover:bg-zinc-800">Mujhe React seekhne ka plan do</button>
+        </div>
+      </div>
+      <div id="messages" class="space-y-4"></div>
+    </div>
+  </main>
+
+  <footer class="border-t border-zinc-800">
+    <form id="form" class="mx-auto max-w-3xl px-4 py-3">
+      <div class="flex items-end gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 p-2 focus-within:border-lime-500">
+        <textarea id="input" rows="1" placeholder="Type a message..." aria-label="Message"
+          class="max-h-40 flex-1 resize-none bg-transparent px-2 py-1.5 outline-none"></textarea>
+        <button id="send" class="rounded-xl bg-lime-400 px-4 py-1.5 font-medium text-zinc-950 hover:bg-lime-300">Send</button>
+      </div>
+      <label class="mt-2 flex items-center gap-2 text-xs text-zinc-500">
+        <input id="thinking" type="checkbox" class="accent-lime-400"> Deep thinking (slower)
+      </label>
+    </form>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

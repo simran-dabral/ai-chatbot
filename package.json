@@ -1,0 +1,11 @@
+{
+  "name": "ai-chatbot",
+  "version": "1.0.0",
+  "description": "Streaming AI chatbot powered by NVIDIA Nemotron",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20.12" }
+}
