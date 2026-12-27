@@ -9,6 +9,7 @@ try {
 }
 
 const API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions';
+const IMAGE_URL = 'https://ai.api.nvidia.com/v1/genai/';
 const SYSTEM_PROMPT =
   'You are a helpful, friendly AI assistant. Reply in the language the user writes in. Use Markdown when it helps.';
 
@@ -97,10 +98,64 @@ async function chat(req, res, fetchImpl) {
   }
 }
 
+async function image(req, res, fetchImpl) {
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    return sendJson(res, 415, { error: 'Send JSON' });
+  }
+  let body;
+  try {
+    body = await readJson(req);
+  } catch {
+    return sendJson(res, 400, { error: 'Invalid or too large request' });
+  }
+  const prompt = typeof body?.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt || prompt.length > 2000) return sendJson(res, 400, { error: 'Prompt must be 1-2000 characters' });
+  if (!process.env.NVIDIA_API_KEY) return sendJson(res, 500, { error: 'NVIDIA_API_KEY is not set in .env' });
+
+  const abort = new AbortController();
+  res.on('close', () => abort.abort());
+
+  try {
+    const model = process.env.NVIDIA_IMAGE_MODEL || 'black-forest-labs/flux-3-image-klein';
+    const upstream = await fetchImpl(IMAGE_URL + model, {
+      method: 'POST',
+      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(120_000)]),
+      headers: {
+        Authorization: `Bearer ${process.env.NVIDIA_API_KEY}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ prompt }),
+    });
+
+    if (!upstream.ok) {
+      console.error('NVIDIA API error', upstream.status, await upstream.text());
+      return sendJson(res, 502, { error: `NVIDIA API error (${upstream.status})` });
+    }
+
+    const result = (await upstream.json()).artifacts?.[0];
+    // A filtered request still returns 200, with a black placeholder image.
+    if (result?.finishReason === 'CONTENT_FILTERED') {
+      return sendJson(res, 422, {
+        error: "NVIDIA's safety filter blocked this image. If ordinary prompts are blocked too, the problem is on NVIDIA's side.",
+      });
+    }
+    if (!result?.base64) return sendJson(res, 502, { error: 'No image received' });
+    const type = result.base64.startsWith('iVBOR') ? 'png' : 'jpeg';
+    sendJson(res, 200, { image: `data:image/${type};base64,${result.base64}` });
+  } catch (error) {
+    if (abort.signal.aborted) return;
+    console.error(error);
+    sendJson(res, 502, { error: 'Could not reach NVIDIA API' });
+  }
+}
+
 export function createApp(fetchImpl = fetch) {
   return createServer(async (req, res) => {
     const path = req.url.split('?')[0];
     if (req.method === 'POST' && path === '/api/chat') return chat(req, res, fetchImpl);
+
+    if (req.method === 'POST' && path === '/api/image') return image(req, res, fetchImpl);
 
     const file = req.method === 'GET' && Object.hasOwn(FILES, path) && FILES[path];
     if (!file) return sendJson(res, 404, { error: 'Not found' });

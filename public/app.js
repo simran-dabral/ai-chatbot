@@ -97,11 +97,48 @@ async function ask(text) {
   }
 }
 
+// Images are not saved in history: they are too large for localStorage.
+async function draw(prompt) {
+  addBubble('user', prompt);
+  const bubble = addBubble('assistant');
+  bubble.textContent = 'Creating image…';
+  controller = new AbortController();
+  send.textContent = 'Stop';
+
+  try {
+    const response = await fetch('/api/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({ prompt }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error);
+
+    const picture = new Image();
+    picture.src = data.image;
+    picture.alt = prompt;
+    picture.className = 'max-w-full rounded-lg';
+    picture.onload = () => (scroller.scrollTop = scroller.scrollHeight);
+    const download = document.createElement('a');
+    download.href = data.image;
+    download.download = data.image.startsWith('data:image/png') ? 'image.png' : 'image.jpg';
+    download.textContent = 'Download';
+    bubble.replaceChildren(picture, download);
+  } catch (error) {
+    bubble.textContent = error.name === 'AbortError' ? 'Stopped.' : `⚠️ ${error.message}`;
+  } finally {
+    controller = null;
+    send.textContent = 'Send';
+  }
+}
+
 function submit(text) {
   if (controller || !text.trim()) return;
   input.value = '';
   input.style.height = 'auto';
-  ask(text.trim());
+  if ($('image-mode').checked) draw(text.trim());
+  else ask(text.trim());
 }
 
 form.addEventListener('submit', (event) => {
@@ -120,6 +157,10 @@ input.addEventListener('keydown', (event) => {
 input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = `${input.scrollHeight}px`;
+});
+
+$('image-mode').addEventListener('change', (event) => {
+  input.placeholder = event.target.checked ? 'Describe the image you want...' : 'Type a message...';
 });
 
 $('new-chat').addEventListener('click', () => {

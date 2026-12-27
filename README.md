@@ -7,6 +7,7 @@ A streaming chatbot built with HTML, Tailwind CSS, vanilla JavaScript and a smal
 - Markdown and code blocks (sanitised)
 - Chat history saved in the browser
 - Optional deep-thinking mode
+- Image generation with FLUX (images are not saved in chat history)
 - Works on mobile and desktop
 
 ## Run locally
@@ -18,6 +19,9 @@ Needs Node.js 20.12 or newer. There are no packages to install.
 4. Open http://localhost:3000
 
 Run tests with `npm test`.
+
+## Known issue: image generation
+As of December 2026, NVIDIA's hosted FLUX endpoints can return \`CONTENT_FILTERED\` even for harmless prompts. The app then shows an error instead of a black image. To try another model, set \`NVIDIA_IMAGE_MODEL\` in \`.env\`.
 
 ## Why is there a server?
 The API key must stay secret, and the NVIDIA API does not allow direct browser calls. `server.js` keeps the key and forwards chat requests. Because of this, the app cannot run on GitHub Pages.

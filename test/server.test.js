@@ -8,6 +8,10 @@ let sent;
 
 const fakeFetch = async (url, options) => {
   sent = JSON.parse(options.body);
+  if (url.includes('/genai/')) {
+    const finishReason = sent.prompt === 'blocked' ? 'CONTENT_FILTERED' : 'SUCCESS';
+    return Response.json({ artifacts: [{ base64: '/9j/abc', finishReason }] });
+  }
   return new Response('data: {"choices":[{"delta":{"content":"Hi"}}]}\n\ndata: [DONE]\n\n');
 };
 
@@ -20,8 +24,8 @@ before(async () => {
 
 after(() => server.close());
 
-const post = (body) =>
-  fetch(`${base}/api/chat`, {
+const post = (body, path = '/api/chat') =>
+  fetch(base + path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -49,4 +53,14 @@ test('streams the reply and adds the system prompt', async () => {
 test('rejects bad messages', async () => {
   assert.equal((await post({ messages: [] })).status, 400);
   assert.equal((await post({ messages: [{ role: 'system', content: 'x' }] })).status, 400);
+});
+
+test('returns a generated image', async () => {
+  const res = await post({ prompt: 'a sunflower' }, '/api/image');
+  assert.equal((await res.json()).image, 'data:image/jpeg;base64,/9j/abc');
+});
+
+test('reports a filtered or empty image prompt', async () => {
+  assert.equal((await post({ prompt: 'blocked' }, '/api/image')).status, 422);
+  assert.equal((await post({ prompt: ' ' }, '/api/image')).status, 400);
 });
